@@ -94,6 +94,21 @@ footer .in{max-width:980px;margin:0 auto;padding:12px 16px;display:flex;align-it
 .bar.big{height:14px}
 .bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .35s ease}
 .bar.done i{background:var(--ok)}
+.vel{margin-top:16px}
+.vel .cab{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:12.5px;color:var(--muted)}
+.vel .cab b{font-size:18px;color:var(--fg);font-variant-numeric:tabular-nums}
+.vel .plot{position:relative;height:130px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.vel svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.vel svg *{vector-effect:non-scaling-stroke}
+.vel .grid{stroke:var(--line);stroke-width:1;fill:none}
+.vel .marca{stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3;fill:none;opacity:.7}
+.vel .area{fill:var(--accent);opacity:.15}
+.vel .linea{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round}
+.vel .cruz{stroke:var(--muted);stroke-width:1}
+.vel .tope{position:absolute;right:8px;top:5px;font-size:11.5px;color:var(--muted);background:var(--card);padding:0 4px;border-radius:4px}
+.vel .punto{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--accent);border:2px solid var(--card);pointer-events:none}
+.vel .tip{position:absolute;top:8px;background:var(--fg);color:var(--bg);font-size:12px;padding:5px 8px;border-radius:7px;pointer-events:none;white-space:nowrap}
+.vel .eje{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:4px}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
 @media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
 .stat{background:var(--soft);border-radius:10px;padding:10px 12px}
@@ -130,8 +145,21 @@ padding:10px 16px;border-radius:10px;font-size:13px;z-index:20;opacity:0;transit
     <div class="bar"><i id="barA"></i></div>
     <div class="lbl"><span id="pCuenta">Total</span><span id="pT"></span></div>
     <div class="bar big" id="barTw"><i id="barT"></i></div>
+    <div class="vel">
+      <div class="cab"><b id="vAhora">–</b><span>velocidad actual</span><span class="sp"></span><span id="vMax"></span></div>
+      <div class="plot" id="vPlot" role="img" aria-label="Velocidad de copiado">
+        <svg viewBox="0 0 600 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="grid" id="vGrid"/><path class="marca" id="vMarcas"/>
+          <path class="area" id="vArea"/><path class="linea" id="vLinea"/>
+          <line class="cruz hidden" id="vCruz" y1="0" y2="100"/>
+        </svg>
+        <span class="tope" id="vTope"></span>
+        <span class="punto hidden" id="vPunto"></span><span class="tip hidden" id="vTip"></span>
+      </div>
+      <div class="eje"><span>hace 60 s</span><span>línea punteada: empieza otro archivo</span><span id="vFin">ahora</span></div>
+    </div>
     <div class="stats">
-      <div class="stat"><b id="sVel">–</b><span>velocidad</span></div>
+      <div class="stat"><b id="sVel">–</b><span>velocidad media</span></div>
       <div class="stat"><b id="sEta">–</b><span>tiempo restante</span></div>
       <div class="stat"><b id="sBytes">–</b><span>copiado</span></div>
       <div class="stat"><b id="sTiempo">–</b><span>transcurrido</span></div>
@@ -224,7 +252,7 @@ const S={origen:"",destino:"",files:[],sel:new Set(),tipos:new Set(Object.keys(T
 
 /* ---------- Motor de copia en el navegador (File System Access API) ----------
    Imita las rutas del servidor de la versión Python, así la interfaz es la misma. */
-const BLOQUE=8*1024*1024, REINTENTOS=3, CHECKLIST="copiados_checklist.txt", FECHAS="fechas.txt";
+const BLOQUE=8*1024*1024, BLOQUE_MIN=512*1024, REINTENTOS=3, CHECKLIST="copiados_checklist.txt", FECHAS="fechas.txt";
 const EXT={insp:"foto",jpg:"foto",jpeg:"foto",dng:"raw",insv:"video",mp4:"video",mov:"video",lrv:"preview"};
 const D={origen:null,destino:null}; let PROG={}, CANCELAR=false;
 class Cancelado extends Error{}
@@ -293,10 +321,14 @@ async function listar(){
 async function copiarArchivo(src,nombre,avance){
   const w=await(await D.destino.getFileHandle(nombre,{create:true})).createWritable();
   try{
-    for(let p=0;p<src.size;p+=BLOQUE){
+    // Bloque adaptable: pequeño si la tarjeta es lenta (avance fluido), grande si es rápida.
+    for(let p=0,bloque=BLOQUE_MIN;p<src.size;){
       if(CANCELAR)throw new Cancelado();
-      const b=await src.slice(p,p+BLOQUE).arrayBuffer();
-      await w.write(b);avance(p+b.byteLength);
+      const t=performance.now(),b=await src.slice(p,p+bloque).arrayBuffer();
+      if(!b.byteLength)throw new Error("lectura incompleta");
+      await w.write(b);p+=b.byteLength;avance(p);
+      const ms=performance.now()-t;
+      if(ms<100)bloque=Math.min(bloque*2,BLOQUE);else if(ms>400)bloque=Math.max(bloque/2,BLOQUE_MIN);
     }
     if(CANCELAR)throw new Cancelado();
     await w.close();
@@ -534,6 +566,55 @@ window.addEventListener("beforeunload",e=>{if(S.activo)e.preventDefault()});
 function bloquear(b){$("#lista").classList.toggle("locked",b);
   ["#bOrigen","#bDestino","#bTodos","#bNinguno","#bLimpiar","#desde","#hasta","#ocultar","#omitir","#bFallidos","#verificar"].forEach(s=>$(s).disabled=b);resumen()}
 
+/* ---------- Gráfica de velocidad: últimos 60 s ---------- */
+const VENT=60000,V={id:null,crudo:[],h:[],marcas:[],arch:"",max:0,t:0,cima:1,x:null};
+const mbs=v=>v/1048576<10?(v/1048576).toFixed(1)+" MB/s":Math.round(v/1048576)+" MB/s";
+function cimaBonita(v){const m=Math.max(v/1048576*1.1,1),e=10**Math.floor(Math.log10(m));return[1,1.5,2,3,4,5,7.5,10].find(k=>k*e>=m)*e*1048576}
+function medir(p,t=Date.now()){
+  if(V.id!==p.inicio)Object.assign(V,{id:p.inicio,crudo:[],h:[],marcas:[],arch:"",max:0});
+  if(p.activo){
+    V.t=t;const b=p.bytes-p.saltado_bytes,u=V.crudo.at(-1);
+    if(u&&b<u.b)V.crudo=[];                    // un archivo falló y su avance se descartó
+    V.crudo.push({t,b});
+    while(V.crudo.length>2&&t-V.crudo[1].t>=1500)V.crudo.shift();
+    const a=V.crudo[0],v=t>a.t?(b-a.b)/(t-a.t)*1000:0;
+    if(p.actual&&p.actual!==V.arch){if(V.arch)V.marcas.push(t);V.arch=p.actual}
+    V.h.push({t,v,n:p.actual});V.max=Math.max(V.max,v);
+    while(V.h.length>2&&V.h[1].t<t-VENT)V.h.shift();
+    V.marcas=V.marcas.filter(m=>m>t-VENT);
+  }
+  $("#vFin").textContent=p.activo?"ahora":"final";
+  pintarVel(p.activo);
+}
+function pintarVel(activo){
+  const X=t=>600-(V.t-t)/VENT*600,Y=v=>100-v/V.cima*100,h=V.h,u=h.at(-1);
+  V.cima=cimaBonita(Math.max(0,...h.map(q=>q.v)));
+  let g="";for(let i=1;i<4;i++)g+=`M0 ${i*25}H600`;
+  for(let x=600-(V.t%10000)/VENT*600;x>0;x-=100)g+=`M${x.toFixed(1)} 0V100`;
+  $("#vGrid").setAttribute("d",g);
+  $("#vMarcas").setAttribute("d",V.marcas.map(m=>`M${X(m).toFixed(1)} 0V100`).join(""));
+  const l=h.map((q,i)=>`${i?"L":"M"}${X(q.t).toFixed(1)} ${Y(q.v).toFixed(1)}`).join("");
+  $("#vLinea").setAttribute("d",l);
+  $("#vArea").setAttribute("d",h.length>1?`${l}L${X(u.t).toFixed(1)} 100L${X(h[0].t).toFixed(1)} 100Z`:"");
+  $("#vTope").textContent=mbs(V.cima);
+  $("#vAhora").textContent=activo&&u?mbs(u.v):"–";
+  $("#vMax").textContent=V.max?"máxima: "+mbs(V.max):"";
+  $("#vPlot").setAttribute("aria-label",`Velocidad de copiado: ${u?mbs(u.v):"sin datos"}, máxima ${mbs(V.max)}`);
+  pintarCruz();
+}
+function pintarCruz(){
+  const ver=V.x!=null&&V.h.length>0;["#vCruz","#vPunto","#vTip"].forEach(s=>$(s).classList.toggle("hidden",!ver));
+  if(!ver)return;
+  const t=V.t-(1-V.x)*VENT,q=V.h.reduce((a,b)=>Math.abs(b.t-t)<Math.abs(a.t-t)?b:a),x=Math.max(0,1-(V.t-q.t)/VENT);
+  $("#vCruz").setAttribute("x1",x*600);$("#vCruz").setAttribute("x2",x*600);
+  $("#vPunto").style.left=x*100+"%";$("#vPunto").style.top=100-q.v/V.cima*100+"%";
+  const s=Math.round((V.t-q.t)/1000),tip=$("#vTip");
+  tip.textContent=`${mbs(q.v)} · ${s?`${s} s antes`:$("#vFin").textContent}${q.n?" · "+q.n:""}`;
+  tip.style.left=x<.5?`calc(${x*100}% + 10px)`:"auto";tip.style.right=x<.5?"auto":`calc(${(1-x)*100}% + 10px)`;
+}
+$("#vPlot").addEventListener("pointermove",e=>{const r=$("#vPlot").getBoundingClientRect();V.x=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));pintarCruz()});
+$("#vPlot").addEventListener("pointerleave",()=>{V.x=null;pintarCruz()});
+
 function poll(){clearInterval(S.timer);S.timer=setInterval(tick,500);tick()}
 async function tick(){
   let p;try{p=await api("/api/progreso")}catch(e){return}
@@ -545,6 +626,7 @@ async function tick(){
   $("#pT").textContent=(ft*100).toFixed(1)+"%";
   $("#pCuenta").textContent=`Total · archivo ${p.i} de ${p.n}`;
   $("#pActual").textContent=p.actual||"";
+  medir(p);
   $("#sVel").textContent=p.vel?(p.vel/1048576).toFixed(1)+" MB/s":"–";
   $("#sEta").textContent=p.activo?fmtT(p.eta):"–";
   $("#sBytes").textContent=`${fmt(p.bytes)} de ${fmt(p.total)}`;

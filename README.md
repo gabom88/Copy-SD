@@ -35,6 +35,7 @@ Si tienes Python, usa esa versión: no necesita el paso extra de las fechas.
 
 ## Qué hace
 
+- Muestra una **gráfica de velocidad en vivo** de los últimos 60 segundos, con una línea punteada cada vez que empieza otro archivo.
 - Agrupa los archivos por día y los filtra por fecha y tipo (`.insp`, `.dng`, `.insv`, `.lrv`).
 - Reconoce y oculta lo que ya está copiado, así que puedes cancelar y continuar después.
 - **Omitir los que den error**: si un archivo falla, lo anota y sigue con el siguiente. Luego los reintentas con «Marcar solo fallidos».
@@ -50,6 +51,8 @@ Si tienes Python, usa esa versión: no necesita el paso extra de las fechas.
 4. En «Guardar en», elige o crea una carpeta y acepta el permiso. El navegador no permite usar directamente algunas carpetas del sistema, como Documentos o Descargas; crea una dentro.
 5. Marca los archivos y pulsa **Copiar**. No cierres la pestaña hasta que termine.
 6. **Ejecuta el script «Restaurar fechas»**, como se explica abajo.
+
+![Copia en curso con la gráfica de velocidad](docs/js-copiando.png)
 
 ![Copia terminada, con el aviso para restaurar las fechas](docs/js-fin.png)
 
