@@ -4,6 +4,8 @@ Copia fotos y videos de la tarjeta de una cámara **Insta360** a tu computadora,
 
 Los archivos **nunca se suben a internet**: todo ocurre en tu computadora. El programa solo lee de la tarjeta; no borra ni modifica nada en ella.
 
+**[Abrir la versión JavaScript](https://gabom88.github.io/Copy-SD/)** (Chrome o Edge en una computadora)
+
 ![Lista de archivos en la versión JavaScript](docs/js-lista.png)
 
 ## ¿Qué versión uso?
@@ -29,8 +31,8 @@ Si tienes Python, usa esa versión: no necesita el paso extra de las fechas.
 
 ## Versión JavaScript
 
-1. Descarga el proyecto (**Code → Download ZIP**) y descomprímelo.
-2. Abre `index.html` con **Chrome** o **Edge**.
+1. Abre **https://gabom88.github.io/Copy-SD/** con **Chrome** o **Edge**. Si prefieres usarla sin internet, descarga el proyecto (**Code → Download ZIP**), descomprímelo y abre `index.html`.
+2. Conecta la tarjeta a la computadora.
 3. En «Copiar desde», elige la tarjeta o su carpeta `DCIM/Camera01`.
 4. En «Guardar en», elige o crea una carpeta y acepta el permiso. El navegador no permite usar directamente algunas carpetas del sistema, como Documentos o Descargas; crea una dentro.
 5. Marca los archivos y pulsa **Copiar**. No cierres la pestaña hasta que termine.
@@ -92,3 +94,7 @@ Se abre en tu navegador, pero solo responde a tu propia computadora. De inicio g
 ## Qué se ha probado
 
 Las dos versiones se probaron en Windows. En Mac todavía no se han probado; si encuentras un problema, abre un *issue*.
+
+## Licencia
+
+[MIT](LICENSE)
