@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Copiador SD</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--fg:#17191c;--muted:#6b7280;--line:#e6e8ec;--soft:#f0f2f5;
+--accent:#2563eb;--accent2:#1d4ed8;--ok:#15803d;--okbg:#dcfce7;--warn:#b45309;--warnbg:#fef3c7;
+--err:#b91c1c;--errbg:#fee2e2;--info:#1d4ed8;--infobg:#dbeafe;--bar:#e6e8ec;
+--foto:#0e7490;--raw:#7c3aed;--video:#c2410c;--preview:#64748b;--otro:#64748b}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1013;--card:#16191e;--fg:#e7e9ec;--muted:#9aa2ad;
+--line:#262a31;--soft:#1d2127;--accent:#4f8cff;--accent2:#6a9dff;--ok:#4ade80;--okbg:#12301d;
+--warn:#fbbf24;--warnbg:#33270c;--err:#f87171;--errbg:#3a1414;--info:#93b4ff;--infobg:#172440;
+--bar:#262a31;--foto:#22d3ee;--raw:#a78bfa;--video:#fb923c;--preview:#94a3b8;--otro:#94a3b8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);
+font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;
+padding:12px 20px;background:color-mix(in srgb,var(--card) 88%,transparent);
+backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0;font-weight:650;letter-spacing:-.01em}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--accent);display:grid;place-items:center;color:#fff}
+.sp{flex:1}
+main{max-width:980px;margin:0 auto;padding:20px 16px 130px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.card h2{font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:0 0 12px}
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:720px){.paths{grid-template-columns:1fr}}
+.path{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--soft);min-width:0}
+.path .k{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.path .v{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;margin:6px 0 10px;
+overflow-wrap:anywhere;min-height:18px}
+.path .row2{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;
+padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+a.btn{text-decoration:none}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;padding:10px 18px;font-size:14px}
+.btn.primary:hover{background:var(--accent2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.danger{color:var(--err)}
+.btn.small{padding:4px 9px;font-size:12px}
+.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.warn{background:var(--warnbg);color:var(--warn)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+.field{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
+input[type=date]{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;
+background:var(--card);color:var(--fg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 10px;font-size:12.5px;
+cursor:pointer;display:inline-flex;gap:6px;align-items:center;color:var(--fg)}
+.chip .dot{width:8px;height:8px;border-radius:50%}
+.chip.off{opacity:.45;text-decoration:line-through}
+.chip b{font-weight:600;color:var(--muted)}
+.list{border:1px solid var(--line);border-radius:10px;overflow:clip}
+.day{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--soft);
+border-top:1px solid var(--line);position:sticky;top:53px;z-index:2}
+.day:first-child{border-top:0}
+.day label{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}
+.day .muted{margin-left:auto}
+.row{display:grid;grid-template-columns:22px 40px minmax(0,1fr) 50px 80px 120px;gap:10px;align-items:center;
+padding:7px 12px;border-top:1px solid var(--line);cursor:pointer}
+.row:hover{background:var(--soft)}
+.row .name{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;overflow:hidden;
+text-overflow:ellipsis;white-space:nowrap}
+.row .time,.row .size{color:var(--muted);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+.row .st{text-align:right}
+@media (max-width:640px){.row{grid-template-columns:22px 40px minmax(0,1fr) 70px}.row .time,.row .st{display:none}}
+.tag{font-size:10.5px;font-weight:700;letter-spacing:.03em;border-radius:5px;padding:2px 0;text-align:center;
+color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent)}
+.t-foto{--c:var(--foto)}.t-raw{--c:var(--raw)}.t-video{--c:var(--video)}.t-preview{--c:var(--preview)}.t-otro{--c:var(--otro)}
+.b{font-size:11.5px;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.b-dest{background:var(--soft);color:var(--muted)}
+.b-ok{background:var(--okbg);color:var(--ok)}
+.b-copy{background:var(--infobg);color:var(--info)}
+.b-err{background:var(--errbg);color:var(--err)}
+.b-skip{background:var(--soft);color:var(--muted)}
+.b-pend{color:var(--muted)}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;margin:0}
+.locked .row,.locked .day label{pointer-events:none}
+.locked input[type=checkbox]{opacity:.5}
+.muted{color:var(--muted);font-size:12.5px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+footer{position:fixed;left:0;right:0;bottom:0;z-index:10;background:color-mix(in srgb,var(--card) 92%,transparent);
+backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+footer .in{max-width:980px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.sum b{font-size:15px}
+.check{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);cursor:pointer}
+.hidden{display:none!important}
+#prog .top{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+#prog .top .t{font-size:18px;font-weight:650}
+#prog .cur{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
+.lbl{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin:10px 0 5px}
+.bar{height:8px;background:var(--bar);border-radius:99px;overflow:hidden}
+.bar.big{height:14px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .35s ease}
+.bar.done i{background:var(--ok)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+@media (max-width:640px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:var(--soft);border-radius:10px;padding:10px 12px}
+.stat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.fin{margin-top:14px;padding:12px;border-radius:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fin.ok{background:var(--okbg);color:var(--ok)}.fin.warn{background:var(--warnbg);color:var(--warn)}
+.fin.err{background:var(--errbg);color:var(--err)}
+.fin .sp{flex:1}
+.errs{margin-top:10px;font-size:12.5px;color:var(--err)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--fg);color:var(--bg);
+padding:10px 16px;border-radius:10px;font-size:13px;z-index:20;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+.hint{font-size:12.5px;color:var(--muted);margin-top:10px}
+</style></head>
+<body>
+<header>
+  <div class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h8l4 4v14H7z"/><path d="M10 3v4M13 3v4"/></svg></div>
+  <h1>Copiador SD</h1>
+  <span id="sdPill" class="pill">Sin tarjeta</span>
+  <span class="sp"></span>
+</header>
+
+<main>
+  <section id="prog" class="card hidden">
+    <div class="top">
+      <div style="flex:1;min-width:0">
+        <div class="t" id="pTitulo">Copiando…</div>
+        <div class="cur" id="pActual"></div>
+      </div>
+      <button class="btn danger" id="bCancelar">Cancelar</button>
+    </div>
+    <div class="lbl"><span>Archivo actual</span><span id="pA"></span></div>
+    <div class="bar"><i id="barA"></i></div>
+    <div class="lbl"><span id="pCuenta">Total</span><span id="pT"></span></div>
+    <div class="bar big" id="barTw"><i id="barT"></i></div>
+    <div class="stats">
+      <div class="stat"><b id="sVel">–</b><span>velocidad</span></div>
+      <div class="stat"><b id="sEta">–</b><span>tiempo restante</span></div>
+      <div class="stat"><b id="sBytes">–</b><span>copiado</span></div>
+      <div class="stat"><b id="sTiempo">–</b><span>transcurrido</span></div>
+    </div>
+    <div id="pFin" class="fin hidden"></div>
+    <div id="pErr" class="errs"></div>
+  </section>
+
+  <section id="noCompat" class="card fin err hidden">Este navegador no permite copiar entre carpetas. Usa Chrome o Edge en una computadora, o la versión en Python.</section>
+
+  <section class="card" id="avisoFechas">
+    <h2>Importante: recupera las fechas al terminar</h2>
+    <div>El navegador no puede conservar la <b>fecha de modificación</b>: las copias quedan con la fecha de hoy. El contenido
+      es idéntico al original. Esta página anota las fechas originales en <b>fechas.txt</b>, dentro de la carpeta de destino.
+      <b>Cuando termine la copia, pon el script «Restaurar fechas» en esa carpeta y ábrelo.</b></div>
+    <div class="toolbar" style="margin:12px 0 0">
+      <a class="btn small" href="restaurar-fechas/Restaurar%20fechas.bat" download>Script para Windows (.bat)</a>
+      <a class="btn small" href="restaurar-fechas/Restaurar%20fechas.command" download>Script para Mac (.command)</a>
+      <a class="btn small" href="https://github.com/gabom88/Copy-SD#restaurar-las-fechas-versión-javascript">Instrucciones</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Origen y destino</h2>
+    <div class="paths">
+      <div class="path">
+        <div class="k">Copiar desde (tarjeta)</div>
+        <div class="v" id="vOrigen"></div>
+        <div class="row2">
+          <button class="btn small" id="bOrigen">Elegir carpeta…</button>
+        </div>
+      </div>
+      <div class="path">
+        <div class="k">Guardar en</div>
+        <div class="v" id="vDestino"></div>
+        <div class="row2">
+          <button class="btn small" id="bDestino">Elegir carpeta…</button>
+          <span class="muted" id="vLibre"></span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Archivos</h2>
+    <div class="toolbar">
+      <label class="field">Desde <input type="date" id="desde"></label>
+      <label class="field">Hasta <input type="date" id="hasta"></label>
+      <button class="btn small" id="bLimpiar">Todas las fechas</button>
+      <span class="sp"></span>
+      <button class="btn small" id="bTodos">Marcar todos</button>
+      <button class="btn small hidden" id="bFallidos"></button>
+      <button class="btn small" id="bNinguno">Ninguno</button>
+    </div>
+    <div class="toolbar"><div class="chips" id="chips"></div><span class="sp"></span>
+      <label class="check"><input type="checkbox" id="ocultar" checked> Ocultar ya copiados</label></div>
+    <div class="hint" id="yaHint"></div>
+    <div id="lista" class="list"><div class="empty">Conecta la tarjeta o elige la carpeta de origen.</div></div>
+    <div class="hint">Los videos .insv vienen en pares (_00_ y _10_, uno por lente): copia los dos.
+      Los .lrv son vistas previas de baja calidad y se pueden omitir.</div>
+  </section>
+</main>
+
+<footer><div class="in">
+  <div class="sum"><b id="fSel">0 archivos</b> <span class="muted" id="fTam"></span></div>
+  <span class="sp" style="flex:1"></span>
+  <label class="check" title="Si un archivo falla, pasa al siguiente sin reintentar y lo anota en copiados_checklist.txt"><input type="checkbox" id="omitir" checked> Omitir los que den error</label>
+  <label class="check"><input type="checkbox" id="verificar"> Verificar cada archivo (más lento)</label>
+  <button class="btn primary" id="bCopiar" disabled>Copiar</button>
+</div></footer>
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=b=>{const u=["B","KB","MB","GB","TB"];let i=0;while(b>=1024&&i<4){b/=1024;i++}return (i?b.toFixed(1):b)+" "+u[i]};
+const fmtT=s=>{if(s==null||!isFinite(s))return"–";s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;
+  return h?`${h} h ${String(m).padStart(2,"0")} min`:m?`${m} min ${String(x).padStart(2,"0")} s`:`${x} s`};
+const TIPOS={foto:["360","Fotos 360°"],raw:["RAW","RAW .dng"],video:["VID","Videos 360°"],preview:["LRV","Vistas previas"],otro:["···","Otros"]};
+const S={origen:"",destino:"",files:[],sel:new Set(),tipos:new Set(Object.keys(TIPOS)),libre:0,activo:false,estados:{},timer:null};
+
+/* ---------- Motor de copia en el navegador (File System Access API) ----------
+   Imita las rutas del servidor de la versión Python, así la interfaz es la misma. */
+const BLOQUE=8*1024*1024, REINTENTOS=3, CHECKLIST="copiados_checklist.txt", FECHAS="fechas.txt";
+const EXT={insp:"foto",jpg:"foto",jpeg:"foto",dng:"raw",insv:"video",mp4:"video",mov:"video",lrv:"preview"};
+const D={origen:null,destino:null}; let PROG={}, CANCELAR=false;
+class Cancelado extends Error{}
+const dos=n=>String(n).padStart(2,"0");
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+
+async function leerTexto(dir,nombre){
+  try{return await(await(await dir.getFileHandle(nombre)).getFile()).text()}
+  catch(e){if(e.name==="NotFoundError")return"";throw e}
+}
+async function escribirTexto(dir,nombre,texto){
+  const w=await(await dir.getFileHandle(nombre,{create:true})).createWritable();
+  try{await w.write(texto);await w.close()}catch(e){try{await w.abort()}catch(_){}throw e}
+}
+function leerChecklist(texto){
+  const ok=new Set(),err=new Map();
+  for(const ln of texto.split(/\r?\n/)){
+    const p=ln.slice(4).split("\t"),n=p[0].trim();
+    if(ln.startsWith("OK  ")){ok.add(n);err.delete(n)}
+    else if(ln.startsWith("ERR "))err.set(n,p[2]||"error al copiar");
+  }
+  return{ok,err};
+}
+function leerFechas(texto){
+  const m=new Map();
+  for(const ln of texto.split(/\r?\n/)){const i=ln.indexOf("\t");if(i>0&&/^\d+$/.test(ln.slice(0,i)))m.set(ln.slice(i+1),ln.slice(0,i))}
+  return m;
+}
+async function legible(dir){try{for await(const _ of dir.keys())break;return true}catch(e){return false}}
+function fechaDe(f){return`${f.getFullYear()}-${dos(f.getMonth()+1)}-${dos(f.getDate())}`}
+
+/* Si eligen la raíz de la tarjeta o DCIM, entra a la carpeta de la cámara. */
+async function carpetaCamara(dir){
+  let d=dir,ruta=dir.name||"Tarjeta";
+  try{d=await d.getDirectoryHandle("DCIM");ruta+="/DCIM"}catch(e){if(e.name!=="NotFoundError"&&e.name!=="TypeMismatchError")throw e}
+  if(d===dir&&dir.name!=="DCIM")return{d,ruta};
+  const subs=[];
+  for await(const h of d.values()){if(h.kind==="file"&&!h.name.startsWith("."))return{d,ruta};if(h.kind==="directory"&&!h.name.startsWith("."))subs.push(h)}
+  const s=subs.find(h=>h.name==="Camera01")||(subs.length===1?subs[0]:null);
+  if(!s)throw new Error(subs.length?"Hay varias carpetas en DCIM ("+subs.map(h=>h.name).join(", ")+"). Elige una de ellas.":"La carpeta DCIM está vacía.");
+  return{d:s,ruta:ruta+"/"+s.name};
+}
+
+async function listar(){
+  const hs=[],enDestino=new Map();
+  for await(const h of D.origen.values())if(h.kind==="file"&&!h.name.startsWith(".")&&!/\.(part|crswap)$/i.test(h.name))hs.push(h);
+  let previos={ok:new Set(),err:new Map()};
+  if(D.destino){
+    previos=leerChecklist(await leerTexto(D.destino,CHECKLIST));
+    for await(const h of D.destino.values())if(h.kind==="file")enDestino.set(h.name,h);
+  }
+  const files=[];
+  for(let i=0;i<hs.length;i+=32)files.push(...await Promise.all(hs.slice(i,i+32).map(async h=>{
+    const a=await h.getFile(),m=h.name.match(/_(\d{4})(\d\d)(\d\d)_(\d\d)(\d\d)\d\d/),t=new Date(a.lastModified);
+    const f=m?`${m[1]}-${m[2]}-${m[3]}`:`${t.getFullYear()}-${dos(t.getMonth()+1)}-${dos(t.getDate())}`;
+    const hora=m?`${m[4]}:${m[5]}`:`${dos(t.getHours())}:${dos(t.getMinutes())}`;
+    let d="";const x=enDestino.get(h.name);
+    if(x){if((await x.getFile()).size===a.size)d="dest"}else if(previos.ok.has(h.name))d="check";
+    return{n:h.name,s:a.size,f,h:hora,t:EXT[h.name.split(".").pop().toLowerCase()]||"otro",d,e:d==="dest"?"":previos.err.get(h.name)||""};
+  })));
+  const k=a=>a.f+a.h+a.n;files.sort((a,b)=>k(a)<k(b)?-1:k(a)>k(b)?1:0);
+  return files;
+}
+
+/* El navegador escribe en un temporal y solo reemplaza el archivo final al cerrar. */
+async function copiarArchivo(src,nombre,avance){
+  const w=await(await D.destino.getFileHandle(nombre,{create:true})).createWritable();
+  try{
+    for(let p=0;p<src.size;p+=BLOQUE){
+      if(CANCELAR)throw new Cancelado();
+      const b=await src.slice(p,p+BLOQUE).arrayBuffer();
+      await w.write(b);avance(p+b.byteLength);
+    }
+    if(CANCELAR)throw new Cancelado();
+    await w.close();
+  }catch(e){try{await w.abort()}catch(_){}await quitarVacio(nombre);throw e}
+  const n=(await(await D.destino.getFileHandle(nombre)).getFile()).size;
+  if(n!==src.size)throw new Error(`tamaño incorrecto (${n} de ${src.size} bytes)`);
+}
+/* Al crear el archivo queda uno de 0 bytes si la copia se corta: se quita. */
+async function quitarVacio(nombre){
+  try{if((await(await D.destino.getFileHandle(nombre)).getFile()).size===0)await D.destino.removeEntry(nombre)}catch(e){}
+}
+async function verificarArchivo(src,nombre){
+  const dst=await(await D.destino.getFileHandle(nombre)).getFile();
+  for(let p=0;p<src.size;p+=BLOQUE){
+    if(CANCELAR)throw new Cancelado();
+    const[a,b]=(await Promise.all([src,dst].map(f=>f.slice(p,p+BLOQUE).arrayBuffer()))).map(x=>new Uint8Array(x));
+    let igual=a.length===b.length;for(let i=0;igual&&i<a.length;i++)igual=a[i]===b[i];
+    if(!igual){await D.destino.removeEntry(nombre);throw new Error("la verificación no coincide")}
+  }
+}
+
+async function trabajo(nombres,verificar,omitir){
+  const P=PROG;let bloqueo=null;
+  try{
+    try{bloqueo=await navigator.wakeLock.request("screen")}catch(e){}
+    let log=await leerTexto(D.destino,CHECKLIST);
+    const fechas=leerFechas(await leerTexto(D.destino,FECHAS));
+    const antes=leerChecklist(log).err,intentos=omitir?1:REINTENTOS;
+    const anotar=async t=>{log+=t+"\n";await escribirTexto(D.destino,CHECKLIST,log)};
+    const guardarFecha=async(n,ms)=>{if(fechas.get(n)===String(ms))return;fechas.set(n,String(ms));
+      await escribirTexto(D.destino,FECHAS,[...fechas].map(([k,v])=>v+"\t"+k).join("\n")+"\n")};
+    nombres=[...nombres.filter(n=>!antes.has(n)),...nombres.filter(n=>antes.has(n))];
+    const tam={};for(const f of S.files)tam[f.n]=f.s;
+    P.total=nombres.reduce((a,n)=>a+(tam[n]||0),0);
+    const h=new Date();
+    await anotar(`\n=== Sesión ${fechaDe(h)} ${dos(h.getHours())}:${dos(h.getMinutes())}:${dos(h.getSeconds())} ===`);
+    for(const n of nombres){
+      if(CANCELAR)break;
+      const size=tam[n]||0;
+      Object.assign(P,{i:P.i+1,actual:n,a_tam:size,a_hechos:0});P.estados[n]="copiando";
+      let motivo="",listo=false;
+      for(let k=1;k<=intentos&&!listo;k++){
+        try{
+          const src=await(await D.origen.getFileHandle(n)).getFile();
+          let ya=false;try{ya=size>0&&(await(await D.destino.getFileHandle(n)).getFile()).size===src.size}catch(e){if(e.name!=="NotFoundError")throw e}
+          if(ya){await guardarFecha(n,src.lastModified);P.hechos+=size;P.saltado_bytes+=size;P.estados[n]="saltado";P.saltados++;listo=true;break}
+          P.t0=P.t0||Date.now();
+          await copiarArchivo(src,n,b=>{P.a_hechos=b});
+          if(verificar){P.estados[n]="verificando";await verificarArchivo(src,n)}
+          await guardarFecha(n,src.lastModified);await anotar(`OK  ${n}\t${size}`);
+          P.hechos+=size;P.a_hechos=0;P.estados[n]="ok";P.ok++;delete P.errores[n];listo=true;
+        }catch(e){
+          P.a_hechos=0;
+          if(e instanceof Cancelado){P.estados[n]="pendiente";break}
+          motivo=`${e.name}: ${e.message}`.replace(/\s+/g," ");
+          P.errores[n]=`${motivo} (intento ${k}/${intentos})`;
+          const grave=e.name==="QuotaExceededError"?"No queda espacio en el destino."
+            :!await legible(D.origen)?"La tarjeta dejó de responder o se desconectó."
+            :!await legible(D.destino)?"No se puede acceder a la carpeta de destino.":"";
+          if(grave){P.estados[n]="pendiente";throw new Error(grave+" Revísalo y vuelve a pulsar «Copiar» para continuar.")}
+          if(k<intentos)await espera(3000*k);
+        }
+      }
+      if(!listo&&P.estados[n]!=="pendiente"){await anotar(`ERR ${n}\t${size}\t${motivo}`);P.total-=size;P.estados[n]="error";P.fallos++}
+    }
+    if(CANCELAR)await anotar("CANCELADO");
+  }catch(e){P.error_general=e.message}
+  finally{
+    try{await bloqueo?.release()}catch(e){}
+    Object.assign(P,{activo:false,terminado:true,cancelado:CANCELAR,actual:"",fin:Date.now()});
+  }
+}
+
+function progreso(){
+  const p=structuredClone(PROG);if(!("total"in p))return p;
+  const ahora=p.fin||Date.now(),dur=p.t0?(ahora-p.t0)/1000:0;
+  p.bytes=p.hechos+p.a_hechos;p.vel=dur>.5?(p.bytes-p.saltado_bytes)/dur:0;
+  p.eta=p.vel>0?(p.total-p.bytes)/p.vel:null;p.transcurrido=(ahora-p.inicio)/1000;
+  return p;
+}
+
+async function api(ruta,b){
+  if(ruta==="/api/progreso")return progreso();
+  if(ruta==="/api/listar")return{files:await listar(),libre:0};
+  if(ruta==="/api/cancelar"){CANCELAR=true;return{}}
+  if(ruta==="/api/elegir"){
+    let h;try{h=await showDirectoryPicker({id:b.cual,mode:b.cual==="origen"?"read":"readwrite"})}
+    catch(e){if(e.name==="AbortError")return{ruta:""};throw e}
+    const r=b.cual==="origen"?await carpetaCamara(h):{d:h,ruta:h.name};
+    const otra=b.cual==="origen"?D.destino:D.origen;
+    if(otra&&await otra.isSameEntry(r.d))throw new Error("El origen y el destino no pueden ser la misma carpeta.");
+    D[b.cual]=r.d;return{ruta:r.ruta,libre:0};
+  }
+  if(ruta==="/api/copiar"){
+    if(PROG.activo)throw new Error("Ya hay una copia en curso");
+    CANCELAR=false;
+    PROG={activo:true,terminado:false,cancelado:false,n:b.archivos.length,i:0,actual:"",a_tam:0,a_hechos:0,total:0,
+      hechos:0,saltado_bytes:0,t0:null,inicio:Date.now(),fin:null,ok:0,saltados:0,fallos:0,
+      estados:Object.fromEntries(b.archivos.map(n=>[n,"pendiente"])),errores:{},error_general:""};
+    trabajo(b.archivos,b.verificar,b.omitir);return{};
+  }
+  throw new Error("no existe");
+}
+
+let tt; function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("on"),3500)}
+
+function pintarRutas(){
+  $("#vOrigen").textContent=S.origen||"Elige la tarjeta o su carpeta DCIM/Camera01.";
+  $("#vDestino").textContent=S.destino||"Elige o crea una carpeta para tus archivos.";
+  $("#vLibre").textContent=S.libre?`${fmt(S.libre)} libres`:"";
+  const p=$("#sdPill");
+  if(S.origen){p.className="pill ok";p.textContent="Tarjeta lista"}else{p.className="pill warn";p.textContent="Sin tarjeta"}
+}
+
+async function cargar(){
+  if(!S.origen){S.files=[];pintarChips();pintarLista();return}
+  $("#lista").innerHTML='<div class="empty">Leyendo la tarjeta…</div>';
+  try{
+    const r=await api("/api/listar",{origen:S.origen,destino:S.destino});
+    S.files=r.files;S.libre=r.libre;S.estados={};
+    S.sel=new Set(r.files.filter(f=>!f.d).map(f=>f.n));
+    pintarRutas();pintarChips();pintarLista();
+  }catch(e){$("#lista").innerHTML=`<div class="empty">${esc(e.message)}</div>`}
+}
+
+function filtrados(){
+  const d1=$("#desde").value,d2=$("#hasta").value;
+  return S.files.filter(f=>S.tipos.has(f.t)&&(!d1||f.f>=d1)&&(!d2||f.f<=d2));
+}
+const copiado=f=>f.d==="dest";
+function visibles(){const o=$("#ocultar").checked;return filtrados().filter(f=>!o||!copiado(f))}
+
+function pintarChips(){
+  const c={};S.files.forEach(f=>c[f.t]=(c[f.t]||0)+1);
+  $("#chips").innerHTML=Object.keys(TIPOS).filter(k=>c[k]).map(k=>
+    `<button class="chip t-${k} ${S.tipos.has(k)?"":"off"}" data-t="${k}"><span class="dot" style="background:var(--c)"></span>${TIPOS[k][1]} <b>${c[k]}</b></button>`).join("");
+}
+
+function fechaLarga(f){const [y,m,d]=f.split("-").map(Number);
+  const t=new Date(y,m-1,d).toLocaleDateString("es",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  return t[0].toUpperCase()+t.slice(1)}
+
+function badge(f){
+  const e=S.estados[f.n];
+  if(e==="ok")return'<span class="b b-ok">✓ Copiado</span>';
+  if(e==="copiando")return'<span class="b b-copy">Copiando…</span>';
+  if(e==="verificando")return'<span class="b b-copy">Verificando…</span>';
+  if(e==="saltado")return'<span class="b b-skip">Ya estaba</span>';
+  if(e==="error")return'<span class="b b-err">✕ Error</span>';
+  if(e==="pendiente")return'<span class="b b-pend">En cola</span>';
+  if(f.d==="dest")return'<span class="b b-dest">Ya en destino</span>';
+  if(f.e)return`<span class="b b-err" title="${esc(f.e)}">Falló antes</span>`;
+  if(f.d==="check")return'<span class="b b-dest">Copiado antes</span>';
+  return"";
+}
+
+function pintarLista(){
+  const vis=visibles(),fil=filtrados(),ya=fil.filter(copiado).length;
+  $("#yaHint").textContent=S.files.length?`En este filtro: ${ya} ya copiados · ${fil.length-ya} pendientes`:"";
+  const nf=fil.filter(f=>f.e).length;$("#bFallidos").classList.toggle("hidden",!nf);$("#bFallidos").textContent=`Marcar solo fallidos (${nf})`;
+  if(!S.files.length){$("#lista").innerHTML='<div class="empty">No hay archivos para mostrar.</div>';resumen();return}
+  if(!vis.length){$("#lista").innerHTML='<div class="empty">'+(fil.length?"Todo lo de este filtro ya está copiado.":"Ningún archivo coincide con el filtro.")+'</div>';resumen();return}
+  const dias=new Map();vis.forEach(f=>{if(!dias.has(f.f))dias.set(f.f,[]);dias.get(f.f).push(f)});
+  let h="";
+  for(const [d,fs] of dias){
+    const tam=fs.reduce((a,f)=>a+f.s,0);
+    h+=`<div class="day"><label><input type="checkbox" class="daycb" data-day="${d}"> ${esc(fechaLarga(d))}</label><span class="muted">${fs.length} archivos · ${fmt(tam)}</span></div>`;
+    for(const f of fs){
+      h+=`<label class="row" data-n="${esc(f.n)}"><input type="checkbox" ${S.sel.has(f.n)?"checked":""} ${copiado(f)?"disabled":""}>`+
+         `<span class="tag t-${f.t}">${TIPOS[f.t][0]}</span><span class="name" title="${esc(f.n)}">${esc(f.n)}</span>`+
+         `<span class="time">${f.h}</span><span class="size">${fmt(f.s)}</span><span class="st">${badge(f)}</span></label>`;
+    }
+  }
+  $("#lista").innerHTML=h;
+  marcarDias(vis);resumen();
+}
+
+function marcarDias(vis){
+  vis=vis||visibles();
+  document.querySelectorAll(".daycb").forEach(cb=>{
+    const fs=vis.filter(f=>f.f===cb.dataset.day&&!copiado(f)),n=fs.filter(f=>S.sel.has(f.n)).length;
+    cb.disabled=!fs.length;cb.checked=n===fs.length&&n>0;cb.indeterminate=n>0&&n<fs.length;
+  });
+}
+
+function seleccionados(){return visibles().filter(f=>S.sel.has(f.n))}
+
+function resumen(){
+  const s=seleccionados(),tam=s.reduce((a,f)=>a+f.s,0);
+  $("#fSel").textContent=`${s.length} ${s.length===1?"archivo":"archivos"}`;
+  let txt=s.length?`· ${fmt(tam)}`:"";
+  if(s.length&&!S.destino)txt+=" · falta elegir dónde guardar";
+  $("#fTam").textContent=txt;
+  $("#bCopiar").disabled=S.activo||!S.destino||!s.length||(S.libre&&tam>S.libre);
+}
+
+$("#lista").addEventListener("change",e=>{
+  const cb=e.target;
+  if(cb.classList.contains("daycb")){
+    visibles().filter(f=>f.f===cb.dataset.day&&!copiado(f)).forEach(f=>cb.checked?S.sel.add(f.n):S.sel.delete(f.n));
+    document.querySelectorAll(".row").forEach(r=>{const f=S.files.find(x=>x.n===r.dataset.n);if(f&&f.f===cb.dataset.day&&!copiado(f))r.querySelector("input").checked=cb.checked});
+  }else{
+    const n=cb.closest(".row").dataset.n;cb.checked?S.sel.add(n):S.sel.delete(n);
+  }
+  marcarDias();resumen();
+});
+$("#chips").addEventListener("click",e=>{const b=e.target.closest(".chip");if(!b)return;
+  const t=b.dataset.t;S.tipos.has(t)?S.tipos.delete(t):S.tipos.add(t);pintarChips();pintarLista()});
+["#desde","#hasta"].forEach(s=>$(s).addEventListener("change",pintarLista));
+$("#bLimpiar").onclick=()=>{$("#desde").value="";$("#hasta").value="";pintarLista()};
+$("#ocultar").onchange=pintarLista;
+$("#bFallidos").onclick=()=>{S.sel=new Set(filtrados().filter(f=>f.e).map(f=>f.n));pintarLista()};
+$("#bTodos").onclick=()=>{visibles().filter(f=>!copiado(f)).forEach(f=>S.sel.add(f.n));pintarLista()};
+$("#bNinguno").onclick=()=>{visibles().forEach(f=>S.sel.delete(f.n));pintarLista()};
+
+async function elegir(cual){
+  const r=await api("/api/elegir",{cual});
+  if(!r.ruta)return;
+  if(cual==="origen")S.origen=r.ruta;else{S.destino=r.ruta;S.libre=r.libre}
+  pintarRutas();cargar();
+}
+$("#bOrigen").onclick=()=>elegir("origen").catch(e=>toast(e.message));
+$("#bDestino").onclick=()=>elegir("destino").catch(e=>toast(e.message));
+$("#bCopiar").onclick=async()=>{
+  const nombres=seleccionados().map(f=>f.n);
+  try{
+    await api("/api/copiar",{origen:S.origen,destino:S.destino,archivos:nombres,verificar:$("#verificar").checked,omitir:$("#omitir").checked});
+    S.activo=true;bloquear(true);$("#prog").classList.remove("hidden");$("#pFin").classList.add("hidden");
+    window.scrollTo({top:0,behavior:"smooth"});poll();
+  }catch(e){toast(e.message)}
+};
+$("#bCancelar").onclick=()=>{api("/api/cancelar",{});$("#pTitulo").textContent="Cancelando…"};
+window.addEventListener("beforeunload",e=>{if(S.activo)e.preventDefault()});
+
+function bloquear(b){$("#lista").classList.toggle("locked",b);
+  ["#bOrigen","#bDestino","#bTodos","#bNinguno","#bLimpiar","#desde","#hasta","#ocultar","#omitir","#bFallidos","#verificar"].forEach(s=>$(s).disabled=b);resumen()}
+
+function poll(){clearInterval(S.timer);S.timer=setInterval(tick,500);tick()}
+async function tick(){
+  let p;try{p=await api("/api/progreso")}catch(e){return}
+  if(!("n" in p))return;
+  $("#prog").classList.remove("hidden");
+  const fa=p.a_tam?p.a_hechos/p.a_tam:0,ft=p.total?p.bytes/p.total:0;
+  $("#barA").style.width=(fa*100)+"%";$("#barT").style.width=(ft*100)+"%";
+  $("#pA").textContent=p.actual?Math.floor(fa*100)+"%":"";
+  $("#pT").textContent=(ft*100).toFixed(1)+"%";
+  $("#pCuenta").textContent=`Total · archivo ${p.i} de ${p.n}`;
+  $("#pActual").textContent=p.actual||"";
+  $("#sVel").textContent=p.vel?(p.vel/1048576).toFixed(1)+" MB/s":"–";
+  $("#sEta").textContent=p.activo?fmtT(p.eta):"–";
+  $("#sBytes").textContent=`${fmt(p.bytes)} de ${fmt(p.total)}`;
+  $("#sTiempo").textContent=fmtT(p.transcurrido);
+  const errs=Object.entries(p.errores||{});
+  $("#pErr").innerHTML=errs.map(([n,m])=>`${esc(n)}: ${esc(m)}`).join("<br>");
+  S.estados=p.estados||{};
+  document.querySelectorAll(".row").forEach(r=>{const f=S.files.find(x=>x.n===r.dataset.n);if(f)r.querySelector(".st").innerHTML=badge(f)});
+  if(p.activo){S.activo=true;bloquear(true);$("#pTitulo").textContent=p.estados[p.actual]==="verificando"?"Verificando…":"Copiando…";return}
+  clearInterval(S.timer);S.activo=false;bloquear(false);
+  $("#pActual").textContent="";$("#barA").style.width="0";
+  const fin=$("#pFin");fin.classList.remove("hidden");
+  const det=`${p.ok} copiados · ${p.saltados} ya estaban · ${p.fallos} con error`;
+  if(p.error_general){fin.className="fin err";$("#pTitulo").textContent="Hubo un problema";fin.innerHTML=`<span>${esc(p.error_general)}</span>`}
+  else if(p.cancelado){fin.className="fin warn";$("#pTitulo").textContent="Copia cancelada";
+    fin.innerHTML=`<span>${det}. Vuelve a pulsar «Copiar» para continuar donde se quedó.</span>`}
+  else if(p.fallos){fin.className="fin err";$("#pTitulo").textContent="Terminado con errores";
+    fin.innerHTML=`<span>${det}. Los que fallaron quedaron anotados en copiados_checklist.txt. Pulsa «Actualizar lista» y luego «Marcar solo fallidos» para reintentarlos.</span>`}
+  else{fin.className="fin ok";$("#pTitulo").textContent="¡Copia terminada!";$("#barTw").classList.add("done");
+    fin.innerHTML=`<span>${det} en ${fmtT(p.transcurrido)}.</span>`}
+  if(p.ok)fin.innerHTML+=`<b style="flex-basis:100%">Falta un paso: ejecuta «Restaurar fechas» para recuperar la fecha original de los archivos.</b>`;
+  fin.innerHTML+=`<span class="sp"></span><button class="btn small" id="bRecargar">Actualizar lista</button>`;
+  $("#bRecargar").onclick=()=>{$("#barTw").classList.remove("done");$("#prog").classList.add("hidden");cargar()};
+}
+
+if(!window.showDirectoryPicker){$("#noCompat").classList.remove("hidden");$("#bOrigen").disabled=$("#bDestino").disabled=true}
+pintarRutas();cargar();
+</script>
+</body></html>
