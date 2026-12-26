@@ -8,6 +8,19 @@ Los archivos **nunca se suben a internet**: todo ocurre en tu computadora. El pr
 
 ![Lista de archivos en la versión JavaScript](docs/js-lista.png)
 
+## Por qué existe
+
+Los videos 360° pesan mucho, y pasar un viaje completo desde la microSD puede tardar horas. Al arrastrar toda la carpeta con el Explorador o el Finder, si la copia se corta es difícil saber qué archivos llegaron completos y cuáles faltan.
+
+Copiador SD lo resuelve así:
+
+- **Copia un archivo a la vez.** La tarjeta no tiene que leer varios archivos al mismo tiempo, algo que suele hacerla más lenta.
+- **Lleva un registro.** Cada archivo terminado queda anotado, así que siempre sabes qué se copió y qué falta.
+- **Continúa donde se quedó.** Si se interrumpe, salta lo ya copiado. Solo se repite el archivo que estaba a medias.
+- **Un error no detiene todo.** Si un archivo falla, lo anota, sigue con los demás y te deja reintentarlo después.
+
+No hace que una tarjeta o un lector lentos vayan más rápido: su ventaja es el orden, el control y poder reanudar.
+
 ## ¿Qué versión uso?
 
 | | JavaScript (`index.html`) | Python (`python/`) |
